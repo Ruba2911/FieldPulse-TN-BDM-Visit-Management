@@ -112,9 +112,9 @@ function normalizePurpose(raw: string): string {
 
 function resolveCsvPath(candidates: string[]): string {
   const dirs = [
-    path.resolve(process.cwd(), 'public', 'assets', 'aistudio'),
     path.resolve(process.cwd(), 'data', 'csv'),
     path.resolve(process.cwd(), 'data'),
+    path.resolve(process.cwd(), 'public', 'assets', 'aistudio'),
   ];
   for (const dir of dirs) {
     for (const file of candidates) {

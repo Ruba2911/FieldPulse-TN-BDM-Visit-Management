@@ -507,12 +507,11 @@ The backend exposes REST endpoints for outlet management, field visits, billing 
 ```text
 FieldPulse-TN-BDM-Visit-Management/
 │
-├── public/
-│   └── assets/
-│       └── aistudio/
-│           └── CSV source datasets
+├── docs/
+│   └── screenshots/          # README application screenshots
 │
 ├── data/
+│   ├── csv/                  # Private source CSV datasets (not bundled publicly)
 │   └── bdm_field_visits.sqlite
 │
 ├── server/

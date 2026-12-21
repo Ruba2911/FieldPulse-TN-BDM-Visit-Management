@@ -620,8 +620,8 @@ export function BdmDashboardPage() {
                   )}
                 </AnimatePresence>
 
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100/90 rounded-lg w-fit">
+                <div className="space-y-2.5">
+                  <div className="flex flex-nowrap items-center gap-1 p-1 bg-slate-100/90 rounded-lg w-fit max-w-full overflow-x-auto">
                     {(
                       [
                         ['all', `All (${stats.total})`],
@@ -636,7 +636,7 @@ export function BdmDashboardPage() {
                           key={key}
                           type="button"
                           onClick={() => setFilter(key)}
-                          className={`relative px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          className={`relative px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             active ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
