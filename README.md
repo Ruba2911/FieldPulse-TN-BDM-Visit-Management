@@ -1,103 +1,681 @@
-# FieldPulse TN — BDM Field Visit Management System
+# FieldPulse TN
+### BDM Field Visit Management System
 
-A full-stack web application for managing Business Development Manager (BDM) field visits across Tamil Nadu's Apple iPhone retail distribution network (820 retail outlets, 12 BDMs, 6 months of billing, and 3 months of historical visit logs).
+**A Data-Driven Field Operations & Retail Outlet Management Platform for Tamil Nadu**
 
-The application prioritises the **BDM field visit workflow** (select outlet → review sales brief → check in with supporting GPS evidence → complete a configurable outlet-type checklist → record discussion notes & action items → check out with computed duration) while giving management clear visibility into billing drops, territory performance, and data-quality flags.
+FieldPulse TN is a full-stack web application designed to streamline Business Development Manager (BDM) field operations across an Apple iPhone retail distribution network in Tamil Nadu.
+
+The platform enables BDMs to manage outlet visits, monitor billing performance, capture visit evidence, record business discussions and track follow-up activities. It also provides management with visibility into outlet retention, territory performance, BDM productivity and data quality.
+
+Unlike conventional visit-tracking systems, FieldPulse TN prioritises the **BDM's field experience**, ensuring that visit reporting becomes a useful business activity rather than an administrative burden.
 
 ---
 
-## Quick Start (Runs Locally in Under 5 Minutes)
+## 1. Business Context
+
+The application is designed around the following business environment:
+
+| Business Metric | Dataset |
+|---|---:|
+| Total Retail Outlets | 820 |
+| Business Development Managers | 12 |
+| Monthly Billing Records | 2,142 |
+| Historical Visit Records | 5,904 |
+| Billing History | 6 Months |
+| Historical Visit Period | 3 Months |
+| Outlet Types | 4 |
+
+### The Business Problem
+
+The existing manual visit-reporting process provides limited visibility into actual field operations.
+
+Management faces challenges in:
+
+- Identifying whether assigned outlets are being visited.
+- Understanding outlet-level billing performance.
+- Identifying previously active outlets that have stopped billing.
+- Evaluating BDM field activity and territory coverage.
+- Distinguishing between nearby outlets sharing the same GPS coordinates.
+- Tracking business discussions and agreed follow-up actions.
+- Identifying inconsistencies in historical visit records.
+
+### Proposed Solution
+
+FieldPulse TN provides a centralised platform that connects outlet information, billing history, historical visits and newly recorded field activities.
+
+The system combines operational workflows with data-driven business insights to help BDMs make better field decisions and enable management to monitor business performance.
+
+---
+
+## 2. Key Features
+
+### A. BDM Field Workspace
+
+Designed primarily for mobile-friendly field operations.
+
+- BDM-specific dashboard and territory selection.
+- Configurable daily visit target with live progress indicator.
+- Assigned outlet listing with priority queue and recommended discussion points.
+- Search, filtering and pagination.
+- Outlet profiles with billing history.
+- Historical and newly recorded visit tracking.
+- Chronological Today's Visit Timeline that updates after visit completion.
+
+### B. Smart Outlet Prioritisation
+
+A rule-based prioritisation engine identifies outlets requiring business attention.
+
+Priority classification considers:
+
+- Recent billing activity.
+- Billing decline.
+- Previously active but currently non-billing outlets.
+- Historical visit recency.
+- Pending follow-up actions.
+- Master-status vs. billing mismatches.
+
+Priority categories:
+
+| Priority | Description |
+|---|---|
+| High | Significant billing decline, stopped billing, or compounded risk signals |
+| Medium | Irregular billing, drop-offs, unvisited accounts, or pending follow-ups |
+| Standard | Consistent billing and no identified urgent issue |
+
+All recommendations are based on available business records and transparent rules rather than fabricated predictions.
+
+### C. Outlet Management
+
+Provides a consolidated view of all retail outlets.
+
+- Outlet identification and profile information (table and card views).
+- Territory and BDM assignment.
+- Outlet-type classification.
+- Monthly billing history.
+- Billing trend visualisation.
+- Historical visit records.
+- Related duplicate-looking outlet references.
+- Suggested discussion points based on actual billing trends.
+
+### D. BDM Visit Management
+
+The core operational module follows a structured workflow:
+
+**1. Select Outlet**
+
+Select an assigned outlet from the prioritised outlet list.
+
+**2. Review Sales Brief**
+
+Review billing trends, recent performance and previous visit information.
+
+**3. Check-In**
+
+- Capture check-in date and time.
+- Request browser GPS permission.
+- Store available latitude and longitude.
+- Record GPS evidence status.
+
+**4. Complete Visit Checklist**
+
+Display an outlet-type-specific checklist containing no more than five items.
+
+**5. Record Business Discussions**
+
+Capture:
+
+- Discussion summary.
+- Business challenges.
+- Payment-related discussions.
+- Order discussions.
+- Agreed action items.
+- Next follow-up date.
+
+**6. Check-Out**
+
+- Capture checkout timestamp.
+- Calculate visit duration.
+- Save checklist responses.
+- Persist visit notes and action items.
+- Mark the visit as completed.
+
+**7. Visit History**
+
+Allow BDMs to review previously recorded application visits separately from historical CSV records.
+
+### E. Management Dashboard
+
+Provides management with an overview of business and field operations, filterable live by territory/BDM and outlet type.
+
+**Business Analytics**
+- Six-month total billing, average monthly billing, and Feb→Jul comparison.
+- Monthly billing combination chart with exact ₹ tooltips, units, active outlet counts, average billing per active outlet, and month-over-month % changes.
+- Clickable, mutually exclusive outlet billing status categories (`All 6 Months`, `Active Recent`, `Dropped in Jul`, `Stopped Billing`, `No Billing Recorded`).
+- Previously active stopped/dropped outlets clearly separated from outlets with no billing recorded.
+- Sortable territory performance ranking and explicit retention formula (`active_outlets_jul ÷ active_outlets_feb`).
+
+**Field Operations**
+- BDM-wise outlet assignments.
+- Historical CSV visit activity (kept strictly separate from app visits).
+- Newly recorded application visits (total including drafts and completed).
+- GPS evidence statistics (supporting evidence only).
+- Pending follow-up actions.
+
+**Business Insights**
+- Dynamic rule-based insights generated directly from the filtered SQLite dataset.
+- Billing stability vs. declining active outlet count analysis.
+- Outlet reactivation opportunities and prior revenue at risk.
+- Territory-level retention gap comparisons.
+
+### F. Data Quality Review
+
+Identifies potential inconsistencies in the original business datasets.
+
+The module highlights:
+
+- Duplicate-looking outlet records.
+- Shared GPS coordinates.
+- Uncertain BDM assignments.
+- Multi-BDM assignment conflicts.
+- Never-visited outlets.
+- Historical visit anomalies.
+- Billing and outlet-status inconsistencies.
+
+Potential duplicates are flagged for human review rather than automatically merged or deleted.
+
+### G. Configurable Checklist Templates
+
+Supports four actual outlet types:
+
+1. General Trade
+2. Mobile Specialist
+3. Premium Reseller
+4. Multi-Yard
+
+Each outlet type has an independently configurable checklist.
+
+- Maximum five checklist items.
+- Editable checklist templates.
+- Frontend and backend validation.
+- Checklist snapshots stored with individual visits.
+
+### H. Follow-Up Action Management
+
+Enables BDMs to track commitments made during outlet visits.
+
+- Create action items.
+- Associate actions with outlets and visits.
+- Set follow-up dates.
+- Track completion status.
+- Review outstanding tasks.
+
+---
+
+## 3. Technology Stack
+
+The application uses a lightweight full-stack architecture designed for straightforward local execution.
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript |
+| Build Tool | Vite 8 |
+| Styling | Tailwind CSS 4 |
+| Routing | React Router DOM 7 |
+| UI Animations | Framer Motion |
+| Charts | Recharts 3 |
+| Icons | Lucide React |
+| Backend | Node.js, Express 4 |
+| Language | TypeScript |
+| API Validation | Zod 4 |
+| Database | SQLite |
+| Database Driver | better-sqlite3 |
+| CSV Processing | csv-parse |
+| Configuration | dotenv |
+| Location Services | Browser Geolocation API |
+
+### Design Principles
+
+- Lightweight architecture.
+- Clear separation of frontend and backend responsibilities.
+- Reusable UI components.
+- Validated API requests.
+- Persistent local database.
+- No mandatory paid external services.
+- Responsive interface for field operations.
+
+---
+
+## 4. System Architecture
+
+FieldPulse TN follows a single-project architecture in which the Express backend and Vite frontend are served together.
+
+```text
+                 FIELDPULSE TN
+                       |
+          +------------+------------+
+          |                         |
+     React Frontend             Express API
+          |                         |
+     React Router              REST Endpoints
+          |                         |
+     UI Components              Zod Validation
+          |                         |
+          +------------+------------+
+                       |
+                 SQLite Database
+                       |
+          +------------+------------+
+          |            |            |
+        BDMs         Outlets      Billing
+          |            |            |
+          +------------+------------+
+                       |
+              Historical Visits
+                       |
+             New Application Visits
+                       |
+             Analytics & Priorities
+```
+
+### Data Processing Workflow
+
+```text
+Original CSV Datasets
+         |
+         v
+    CSV Parser
+         |
+         v
+ Data Normalisation
+         |
+         v
+ Data Validation
+         |
+         v
+ Duplicate & Anomaly Detection
+         |
+         v
+   SQLite Database
+         |
+         v
+   Express REST APIs
+         |
+         v
+    React Interface
+         |
+    +----+-----+
+    |          |
+   BDM      Management
+Workspace   Dashboard
+```
+
+---
+
+## 5. Database Design
+
+SQLite is used as the primary database through `better-sqlite3`.
+
+The database is automatically initialised when the application starts for the first time.
+
+### Core Data Entities
+
+| Entity | Purpose |
+|---|---|
+| BDM | Stores BDM information and territories |
+| BDM Preferences | Stores configurable per-BDM daily visit targets |
+| Outlet | Maintains all retail outlet records |
+| Monthly Billing | Stores monthly outlet billing information |
+| Historical Visits | Preserves original CSV visit records |
+| Visits | Stores newly recorded application visits |
+| Visit Checklist Responses | Stores checklist snapshots and responses |
+| Visit Action Items | Stores business follow-up commitments |
+| Checklist Templates | Maintains outlet-type-specific checklists |
+
+### Data Integrity
+
+The database implementation includes:
+
+- Relational associations.
+- Foreign key constraints.
+- Unique outlet identifiers.
+- SQLite WAL mode.
+- Separation of historical and newly recorded visits.
+- Validation of checklist limits.
+- Preservation of original CSV information.
+
+### Initial Data Import
+
+On first startup, the application:
+
+1. Creates the SQLite database.
+2. Initialises the required tables.
+3. Reads the four CSV datasets.
+4. Normalises and imports records.
+5. Preserves original raw columns.
+6. Identifies potential duplicates and anomalies.
+7. Seeds the four outlet-type checklist templates.
+
+Database location:
+
+`data/bdm_field_visits.sqlite`
+
+---
+
+## 6. Data Integrity & Engineering Decisions
+
+Several important decisions were made to ensure the system does not misrepresent the original business data.
+
+### 6.1 Duplicate Outlet Detection
+
+All 820 outlet records are preserved independently using their original outlet codes.
+
+The system identifies potential duplicate relationships using:
+
+- Exact shared GPS coordinates.
+- Matching base outlet names (normalised without `- Branch` suffix), owner names, and towns.
+- Explicit `- Branch` naming patterns.
+
+A total of 46 outlets are flagged for review.
+
+These records are not automatically merged or deleted.
+
+### 6.2 BDM Assignment Inference
+
+The original `outlets.csv` does not contain a dedicated BDM Code column.
+
+Therefore, the importer uses:
+
+- Normalised town information.
+- BDM territory information.
+- Historical visit records.
+
+Potential assignment conflicts and uncertain mappings are flagged for management review.
+
+A total of 47 assignment-related records are flagged.
+
+### 6.3 GPS as Supporting Evidence
+
+The Browser Geolocation API captures location information during check-in.
+
+Three GPS states are supported:
+
+| Status | Meaning |
+|---|---|
+| GPS Captured | Browser returned coordinates |
+| GPS Unavailable | Location could not be obtained |
+| Permission Denied | User denied location access |
+
+GPS coordinates are supporting evidence, not definitive proof of a specific outlet visit.
+
+This distinction is particularly important because 40 outlets (20 pairs) share identical GPS coordinates.
+
+### 6.4 Historical and New Visit Separation
+
+Historical CSV records and new application visits are stored separately.
+
+**Historical records:**
+- Original visit information.
+- Historical timestamps.
+- Existing remarks.
+- Data-quality anomaly flags.
+
+**New application visits:**
+- Check-in and checkout timestamps.
+- GPS evidence.
+- Checklist responses.
+- Discussion notes.
+- Follow-up actions.
+- Computed visit duration.
+
+This separation prevents newly recorded activities from altering the original historical dataset.
+
+---
+
+## 7. REST API Documentation
+
+The backend exposes REST endpoints for outlet management, field visits, billing analytics and management operations.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Database health and outlet count |
+| GET | `/api/bdms` | Retrieve all BDMs and preferences |
+| PUT | `/api/bdms/:code/preferences` | Update configurable BDM daily visit target |
+| GET | `/api/outlets` | Search, filter and paginate outlets (`pageSize` up to 1000) |
+| GET | `/api/outlets/:code` | Retrieve complete outlet details |
+| PATCH | `/api/outlets/:code/assignment` | Update reviewed BDM assignment |
+| GET | `/api/checklists` | Retrieve checklist templates |
+| PUT | `/api/checklists/:outletType` | Update outlet-type checklist (1–5 items) |
+| POST | `/api/visits/checkin` | Create a new visit and snapshot checklist |
+| GET | `/api/visits` | Retrieve newly recorded application visits |
+| GET | `/api/visits/:id` | Retrieve single application visit details |
+| PATCH | `/api/visits/:id` | Update in-progress visit information |
+| POST | `/api/visits/:id/checkout` | Complete visit and calculate duration |
+| DELETE | `/api/visits/:id` | Discard an in-progress visit |
+| GET | `/api/historical-visits` | Retrieve historical CSV visit records |
+| GET | `/api/action-items` | Retrieve follow-up tasks |
+| POST | `/api/action-items` | Create an action item |
+| PATCH | `/api/action-items/:id` | Update an action item |
+| GET | `/api/management/summary` | Retrieve management analytics (optional `?bdm=` & `?type=`) |
+| GET | `/api/data-quality` | Retrieve data-quality findings |
+
+---
+
+## 8. Project Structure
+
+```text
+FieldPulse-TN-BDM-Visit-Management/
+│
+├── public/
+│   └── assets/
+│       └── aistudio/
+│           └── CSV source datasets
+│
+├── data/
+│   └── bdm_field_visits.sqlite
+│
+├── server/
+│   ├── db.ts
+│   ├── seed.ts
+│   ├── analytics.ts
+│   └── routes.ts
+│
+├── src/
+│   ├── shared/
+│   │   └── types.ts
+│   │
+│   ├── lib/
+│   │   └── API client and utilities
+│   │
+│   ├── context/
+│   │   └── BdmContext.tsx
+│   │
+│   ├── components/
+│   │   ├── Layout.tsx
+│   │   ├── management/
+│   │   ├── motion/
+│   │   └── ui/
+│   │
+│   ├── pages/
+│   │   ├── BdmDashboardPage.tsx
+│   │   ├── VisitWorkflowPage.tsx
+│   │   ├── OutletsPage.tsx
+│   │   ├── OutletDetailPage.tsx
+│   │   ├── VisitsLogPage.tsx
+│   │   ├── ActionItemsPage.tsx
+│   │   ├── ManagementDashboardPage.tsx
+│   │   ├── DataQualityPage.tsx
+│   │   └── ChecklistTemplatesPage.tsx
+│   │
+│   ├── App.tsx
+│   └── index.css
+│
+├── server.ts
+├── package.json
+├── bun.lock
+├── README.md
+├── AI-USAGE.md
+└── .gitignore
+```
+
+---
+
+## 9. Installation & Setup
 
 ### Prerequisites
-- Node.js 20+ (tested on Node v22)
-- npm 10+
 
-### Run Commands
+Install the following:
+
+- Node.js 20 or later.
+- npm 10 or later.
+- Git.
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/Ruba2911/FieldPulse-TN-BDM-Visit-Management.git
+```
+
+### Step 2: Navigate to the Project
+
+```bash
+cd FieldPulse-TN-BDM-Visit-Management
+```
+
+### Step 3: Install Dependencies
+
 ```bash
 npm install
+```
+
+### Step 4: Start the Application
+
+```bash
 npm run dev
 ```
 
-Open **`http://localhost:3000`** in your browser.
+### Step 5: Open the Application
 
-On the **first startup**, the server automatically:
-1. Creates the SQLite database file at `data/bdm_field_visits.sqlite`.
-2. Imports all four CSV datasets (`bdms`, `outlets`, `billing-monthly`, `visit-log`) with safe normalization while preserving raw original columns.
-3. Seeds configurable checklist templates for all four real outlet types (`General Trade`, `Mobile Specialist`, `Premium Reseller`, `Multi-Yard`), strictly capped at **5 items each**.
+Navigate to:
+
+`http://localhost:3000`
+
+The SQLite database and initial dataset import are handled automatically during first startup.
 
 ### Production Build
+
+Generate the production build:
+
 ```bash
 npm run build
+```
+
+Start the production application:
+
+```bash
 npm start
 ```
 
 ---
 
-## Project Folder Structure
+## 10. Application Modules
 
-```text
-├── public/assets/aistudio/     # Uploaded source CSV files (auto-imported on first run)
-├── data/                       # Created automatically: bdm_field_visits.sqlite
-├── server/
-│   ├── db.ts                   # SQLite connection & table schema initialization
-│   ├── seed.ts                 # CSV parser, data normalizer, duplicate & anomaly flagger
-│   ├── analytics.ts            # Rule-based outlet prioritisation & management aggregations
-│   └── routes.ts               # REST API endpoints with Zod validation
-├── server.ts                   # Express + Vite middleware entry point (port 3000)
-├── src/
-│   ├── shared/types.ts         # Shared TypeScript interfaces for client & server
-│   ├── lib/                    # API client & INR/date/distance/GPS formatters
-│   ├── context/BdmContext.tsx  # Active BDM profile switcher & draft-visit tracker
-│   ├── components/Layout.tsx   # Responsive sidebar workspace layout
-│   ├── pages/
-│   │   ├── BdmDashboardPage.tsx        # Default home: prioritised outlet queue for BDM
-│   │   ├── VisitWorkflowPage.tsx       # Core check-in → checklist → notes → check-out flow
-│   │   ├── OutletsPage.tsx             # Search/filter/paginate all 820 preserved outlets
-│   │   ├── OutletDetailPage.tsx        # Sales chart, new vs historical visits, linked dups
-│   │   ├── VisitsLogPage.tsx           # Separate tabs: new app visits vs CSV logs
-│   │   ├── ActionItemsPage.tsx         # Follow-up task tracker
-│   │   ├── ManagementDashboardPage.tsx # Executive billing trend & BDM summary
-│   │   ├── DataQualityPage.tsx         # Duplicate, shared-GPS, assignment & status review
-│   │   └── ChecklistTemplatesPage.tsx  # Editable outlet-type checklists (max 5 items)
-│   ├── App.tsx                 # React Router wiring
-│   └── index.css               # Tailwind CSS v4 styles & typography
-├── README.md
-└── AI-USAGE.md
-```
+| Module | Primary User | Purpose |
+|---|---|---|
+| BDM Dashboard | BDM | Daily field activity and outlet priorities |
+| Start Visit | BDM | Check-in and visit initiation |
+| Outlets | BDM / Management | Outlet discovery and information |
+| Visit Log | BDM / Management | Historical and new visit records |
+| Action Items | BDM / Management | Follow-up management |
+| Management Overview | Management | Business and field analytics |
+| Data Quality Review | Management | Review inconsistent records |
+| Checklist Templates | Management | Configure outlet-specific checklists |
 
 ---
 
-## Key Design Decisions
+## 11. Known Limitations & Assumptions
 
-1. **Duplicate-looking outlets are never merged or deleted**: All 820 `Outlet Code`s (`OA0001`–`OA0820`) remain separate records. Exact shared GPS coordinates (20 pairs / 40 outlets) and matching `(base name, owner, town)` / `- Branch` outlets (46 flagged outlets total) are linked for review.
-2. **Inferred BDM assignments**: `outlets.csv` has no `BDM Code` column. The importer links normalized `Town` to `bdms.Territory`, cross-checks against historical visit logs, and flags multi-BDM / never-visited outlets (`47` flagged) for management review in **Data Quality Review**.
-3. **GPS is supporting evidence only**: Check-in uses the Browser Geolocation API and records one of three honest states: `GPS captured`, `GPS unavailable`, or `Location permission denied`. Because multiple outlets can share exact GPS coordinates, GPS alone never labels a visit "Verified".
-4. **Configurable outlet-type checklists (max 5 items)**: Each of the four actual outlet types has its own editable template enforced on both the frontend and backend API (`1–5` items). Visits store a snapshot of the checklist labels used at check-in.
-5. **Historical vs. new visits separated**: `historical_visits` stores the original 5,904 CSV records with anomaly flags (`is_suspicious_time`, `has_remark_duration_conflict`, `is_cross_territory`, `is_duplicate_same_day`, `has_timestamp_collision`). New field visits live strictly in `visits`, `visit_checklist_responses`, and `visit_action_items`.
+The application intentionally avoids generating business information that is not available in the supplied datasets.
 
----
+| Limitation | Implementation Decision |
+|---|---|
+| No invoice-level outstanding balances | Payment discussions are recorded manually |
+| No planned visit schedule | The system does not classify unplanned visits as missed visits |
+| No product SKU or model information | Billing analytics use available monthly units and INR values |
+| No billing history for 328 outlets | Classified as having no billing recorded during February–July 2026 |
+| No explicit BDM Code in outlet master | BDM assignments are inferred and flagged for review |
+| Shared outlet GPS coordinates | GPS is treated as supporting evidence only |
+| No production authentication | Prototype BDM selection is used |
 
-## Main API Endpoints
+### Important Business Assumptions
 
-- `GET /api/health` — Database status & outlet count
-- `GET /api/bdms` — List all 12 BDMs
-- `GET /api/outlets` — Filter, search, sort, and paginate all 820 outlets
-- `GET /api/outlets/:code` — Full outlet detail (billing, historical & new visits, BDM history, related outlets)
-- `PATCH /api/outlets/:code/assignment` — Save reviewed BDM assignment override
-- `GET /api/checklists` & `PUT /api/checklists/:outletType` — Manage 1–5 item checklists per type
-- `POST /api/visits/checkin` — Start new visit & snapshot outlet-type checklist
-- `PATCH /api/visits/:id` — Save draft checklist, notes, or retry GPS
-- `POST /api/visits/:id/checkout` — Compute duration, persist action items, complete visit
-- `DELETE /api/visits/:id` — Discard an in-progress draft visit
-- `GET /api/historical-visits` — Paginated historical CSV visits with trust anomaly filters
-- `GET/POST/PATCH /api/action-items` — Create, filter, and complete follow-up tasks
-- `GET /api/management/summary` — KPIs, monthly billing vs active outlets, BDM summary
-- `GET /api/data-quality` — Duplicates, shared GPS pairs, assignment queue, status mismatches
+- Non-billing does not automatically mean an outlet is permanently closed.
+- Historical visits are not treated as verified visits.
+- Potential duplicates require human review.
+- Priority classifications are rule-based and explainable.
+- Application visit statistics are maintained separately from historical CSV visit statistics.
 
 ---
 
-## Known Data Limitations (Honest Gaps)
-- **No overdue/invoice payment balances** exist in the uploaded CSVs (only `Credit Days`). Payment discussions are captured manually during visits.
-- **No planned-visit schedule** exists, so historical visits are never labelled "missed".
-- **No SKU/model names** exist in `billing-monthly.csv` (only monthly units and INR value).
-- **Non-billing outlets (328)** are labelled "No billing recorded (Feb–Jul 2026)" and are never assumed permanently closed.
+## 12. Future Enhancements
+
+Potential improvements for a production deployment include:
+
+1. Secure authentication with role-based access control.
+2. Persistent cloud database deployment.
+3. Offline-first visit capture for low-connectivity areas.
+4. Automatic synchronisation when internet connectivity returns.
+5. Interactive territory maps.
+6. Improved outlet-location verification using additional business evidence.
+7. Advanced BDM performance and outlet-retention analytics.
+8. Notifications for pending follow-up actions.
+9. Exportable management reports.
+10. Integration with inventory and payment systems.
+
+---
+
+## 13. AI-Assisted Development
+
+AI tools were used throughout the development process to accelerate engineering activities.
+
+The development process included AI assistance for:
+
+- Dataset analysis and interpretation.
+- Application architecture.
+- Database schema design.
+- Frontend and backend implementation.
+- Business logic development.
+- Debugging and documentation.
+
+AI-generated suggestions and code were reviewed and validated during development.
+
+Specific AI-related issues, corrections and verification activities are documented in:
+
+**[AI-USAGE.md](./AI-USAGE.md)**
+
+---
+
+## 14. Repository
+
+**GitHub:**  
+https://github.com/Ruba2911/FieldPulse-TN-BDM-Visit-Management
+
+---
+
+## 15. Project Objective
+
+FieldPulse TN demonstrates how an ambiguous real-world business problem can be translated into a functional software solution by combining:
+
+- Business requirement analysis.
+- Dataset investigation.
+- Full-stack application development.
+- Database engineering.
+- Explainable business logic.
+- Field workflow design.
+- Data-quality management.
+- AI-assisted development with human verification.
+
+**The ultimate objective is to make field visits more meaningful for BDMs while giving management reliable visibility into business performance and outlet relationships.**
+
+---
+
+*FieldPulse TN — Turning Field Activity into Actionable Business Intelligence.*
