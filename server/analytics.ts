@@ -309,7 +309,21 @@ export function computeAllOutlets(db: Database.Database): OutletSummary[] {
   return summaries;
 }
 
-export function buildManagementSummary(db: Database.Database): ManagementSummary {
+const BILLING_MONTHS = ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07'];
+
+export interface ManagementSummaryFilters {
+  bdm?: string;
+  type?: string;
+}
+
+export function buildManagementSummary(
+  db: Database.Database,
+  filters?: ManagementSummaryFilters,
+): ManagementSummary {
+  const bdmFilter = filters?.bdm?.trim() || '';
+  const typeFilter = filters?.type?.trim() || '';
+  const isFiltered = Boolean(bdmFilter || typeFilter);
+
   const outlets = computeAllOutlets(db);
   const bdms = db.prepare('SELECT bdm_code, name, territory FROM bdms ORDER BY bdm_code').all() as {
     bdm_code: string;
@@ -317,21 +331,64 @@ export function buildManagementSummary(db: Database.Database): ManagementSummary
     territory: string;
   }[];
 
-  const monthlyRows = db.prepare(`
-    SELECT
-      month,
-      SUM(CASE WHEN value > 0 THEN 1 ELSE 0 END) as active_outlets,
-      SUM(units) as units,
-      SUM(value) as value
-    FROM monthly_billing
-    GROUP BY month
-    ORDER BY month
-  `).all() as { month: string; active_outlets: number; units: number; value: number }[];
+  const filteredOutlets = outlets.filter((o) => {
+    if (bdmFilter && o.assigned_bdm_code !== bdmFilter) return false;
+    if (typeFilter && o.type !== typeFilter) return false;
+    return true;
+  });
+  const filteredCodes = new Set(filteredOutlets.map((o) => o.outlet_code));
 
-  const totalUnits = monthlyRows.reduce((s, r) => s + r.units, 0);
-  const totalValue = monthlyRows.reduce((s, r) => s + r.value, 0);
-  const activeFeb = monthlyRows.find((r) => r.month === '2026-02')?.active_outlets ?? 0;
-  const activeJul = monthlyRows.find((r) => r.month === '2026-07')?.active_outlets ?? 0;
+  const allBillingRows = db.prepare(`
+    SELECT outlet_code, month, units, value
+    FROM monthly_billing
+  `).all() as { outlet_code: string; month: string; units: number; value: number }[];
+
+  const febActiveByOutlet = new Set<string>();
+  const monthlyAcc = new Map<string, { active_outlets: number; units: number; value: number }>();
+  for (const mo of BILLING_MONTHS) {
+    monthlyAcc.set(mo, { active_outlets: 0, units: 0, value: 0 });
+  }
+
+  for (const r of allBillingRows) {
+    if (r.month === '2026-02' && r.value > 0) {
+      febActiveByOutlet.add(r.outlet_code);
+    }
+    if (!filteredCodes.has(r.outlet_code)) continue;
+    const bucket = monthlyAcc.get(r.month);
+    if (!bucket) continue;
+    bucket.units += r.units;
+    bucket.value += r.value;
+    if (r.value > 0) {
+      bucket.active_outlets += 1;
+    }
+  }
+
+  const monthlyTrend = BILLING_MONTHS.map((mo, idx) => {
+    const cur = monthlyAcc.get(mo)!;
+    const prev = idx > 0 ? monthlyAcc.get(BILLING_MONTHS[idx - 1])! : null;
+    const avgValuePerOutlet = cur.active_outlets > 0 ? Math.round(cur.value / cur.active_outlets) : 0;
+    const momValuePct =
+      prev && prev.value > 0 ? Math.round(((cur.value - prev.value) / prev.value) * 1000) / 10 : null;
+    const momOutletPct =
+      prev && prev.active_outlets > 0
+        ? Math.round(((cur.active_outlets - prev.active_outlets) / prev.active_outlets) * 1000) / 10
+        : null;
+    return {
+      month: mo,
+      active_outlets: cur.active_outlets,
+      units: cur.units,
+      value: cur.value,
+      avg_value_per_outlet: avgValuePerOutlet,
+      mom_value_pct: momValuePct,
+      mom_outlet_pct: momOutletPct,
+    };
+  });
+
+  const totalUnits = monthlyTrend.reduce((s, r) => s + r.units, 0);
+  const totalValue = monthlyTrend.reduce((s, r) => s + r.value, 0);
+  const activeFeb = monthlyTrend.find((r) => r.month === '2026-02')?.active_outlets ?? 0;
+  const activeJul = monthlyTrend.find((r) => r.month === '2026-07')?.active_outlets ?? 0;
+  const retentionVsFebPct = activeFeb > 0 ? Math.round((activeJul / activeFeb) * 1000) / 10 : null;
 
   const histStatsByBdm = db.prepare(`
     SELECT
@@ -347,12 +404,37 @@ export function buildManagementSummary(db: Database.Database): ManagementSummary
   const newStatsByBdm = db.prepare(`
     SELECT
       bdm_code,
+      COUNT(*) as total_cnt,
+      SUM(CASE WHEN outcome_status = 'in_progress' THEN 1 ELSE 0 END) as in_progress_cnt,
       SUM(CASE WHEN outcome_status = 'completed' THEN 1 ELSE 0 END) as completed_cnt,
       SUM(CASE WHEN outcome_status = 'completed' AND gps_status = 'captured' THEN 1 ELSE 0 END) as gps_cnt
     FROM visits
     GROUP BY bdm_code
-  `).all() as { bdm_code: string; completed_cnt: number; gps_cnt: number }[];
+  `).all() as {
+    bdm_code: string;
+    total_cnt: number;
+    in_progress_cnt: number;
+    completed_cnt: number;
+    gps_cnt: number;
+  }[];
   const newBdmMap = new Map(newStatsByBdm.map((r) => [r.bdm_code, r]));
+
+  const allNewVisits = db.prepare(`
+    SELECT outlet_code, outcome_status, gps_status
+    FROM visits
+  `).all() as { outlet_code: string; outcome_status: string; gps_status: string }[];
+
+  let newVisitsTotal = 0;
+  let newVisitsCompleted = 0;
+  let newVisitsGpsCaptured = 0;
+  for (const v of allNewVisits) {
+    if (isFiltered && !filteredCodes.has(v.outlet_code)) continue;
+    newVisitsTotal += 1;
+    if (v.outcome_status === 'completed') {
+      newVisitsCompleted += 1;
+      if (v.gps_status === 'captured') newVisitsGpsCaptured += 1;
+    }
+  }
 
   const openActionsByBdm = db.prepare(`
     SELECT assigned_bdm_code as bdm_code, COUNT(*) as cnt
@@ -362,41 +444,65 @@ export function buildManagementSummary(db: Database.Database): ManagementSummary
   `).all() as { bdm_code: string; cnt: number }[];
   const actionBdmMap = new Map(openActionsByBdm.map((r) => [r.bdm_code, r.cnt]));
 
-  const totalHistVisits = (db.prepare('SELECT COUNT(*) as cnt FROM historical_visits').get() as { cnt: number }).cnt;
-  const newVisitsTotals = db.prepare(`
-    SELECT
-      COUNT(*) as total,
-      SUM(CASE WHEN outcome_status = 'completed' THEN 1 ELSE 0 END) as completed,
-      SUM(CASE WHEN outcome_status = 'completed' AND gps_status = 'captured' THEN 1 ELSE 0 END) as gps_captured
-    FROM visits
-  `).get() as { total: number; completed: number | null; gps_captured: number | null };
-  const openActionTotal = (db.prepare("SELECT COUNT(*) as cnt FROM visit_action_items WHERE status = 'open'").get() as { cnt: number }).cnt;
+  const totalHistVisitsAll = (db.prepare('SELECT COUNT(*) as cnt FROM historical_visits').get() as { cnt: number }).cnt;
+  const totalHistVisitsFiltered = isFiltered
+    ? filteredOutlets.reduce((s, o) => s + o.hist_visit_count, 0)
+    : totalHistVisitsAll;
+
+  const openActionTotalAll = (db.prepare("SELECT COUNT(*) as cnt FROM visit_action_items WHERE status = 'open'").get() as { cnt: number }).cnt;
+  const openActionTotalFiltered = isFiltered
+    ? filteredOutlets.reduce((s, o) => s + o.open_action_items, 0)
+    : openActionTotalAll;
 
   const bdmPerformance = bdms.map((b) => {
-    const owned = outlets.filter((o) => o.assigned_bdm_code === b.bdm_code);
+    const owned = outlets.filter((o) => {
+      if (o.assigned_bdm_code !== b.bdm_code) return false;
+      if (typeFilter && o.type !== typeFilter) return false;
+      return true;
+    });
     const hs = histBdmMap.get(b.bdm_code);
     const ns = newBdmMap.get(b.bdm_code);
+    const activeFebBdm = owned.filter((o) => febActiveByOutlet.has(o.outlet_code)).length;
+    const activeJulBdm = owned.filter((o) => o.july_value > 0).length;
+    const stoppedOutlets = owned.filter((o) => o.billing_bucket === 'Stopped Billing');
     return {
       bdm_code: b.bdm_code,
       name: b.name,
       territory: b.territory,
       assigned_outlets: owned.length,
-      active_jul: owned.filter((o) => o.july_value > 0).length,
-      stopped_billing: owned.filter((o) => o.billing_bucket === 'Stopped Billing').length,
+      active_feb: activeFebBdm,
+      active_jul: activeJulBdm,
+      ever_billed: owned.filter((o) => o.total_value_6m > 0).length,
+      all_6_months: owned.filter((o) => o.billing_bucket === 'All 6 Months').length,
+      active_recent: owned.filter((o) => o.billing_bucket === 'Active Recent').length,
+      dropped_in_jul: owned.filter((o) => o.billing_bucket === 'Dropped in Jul').length,
+      stopped_billing: stoppedOutlets.length,
+      stopped_billing_value_6m: stoppedOutlets.reduce((s, o) => s + o.total_value_6m, 0),
+      never_billed: owned.filter((o) => o.billing_bucket === 'No Billing Recorded').length,
+      retention_vs_feb_pct:
+        activeFebBdm > 0 ? Math.round((activeJulBdm / activeFebBdm) * 1000) / 10 : null,
       high_priority: owned.filter((o) => o.priority_tier === 'High').length,
       total_value_6m: owned.reduce((s, o) => s + o.total_value_6m, 0),
       hist_visits: hs?.cnt ?? 0,
       hist_cross_territory: hs?.cross_cnt ?? 0,
       hist_anomalies: hs?.anom_cnt ?? 0,
+      new_visits_total: ns?.total_cnt ?? 0,
+      new_visits_in_progress: ns?.in_progress_cnt ?? 0,
       new_visits_completed: ns?.completed_cnt ?? 0,
       new_visits_gps_captured: ns?.gps_cnt ?? 0,
-      open_action_items: actionBdmMap.get(b.bdm_code) ?? 0,
+      open_action_items: typeFilter
+        ? owned.reduce((s, o) => s + o.open_action_items, 0)
+        : (actionBdmMap.get(b.bdm_code) ?? 0),
     };
   });
 
   const types: OutletType[] = ['General Trade', 'Mobile Specialist', 'Premium Reseller', 'Multi-Yard'];
   const typeBreakdown = types.map((t) => {
-    const list = outlets.filter((o) => o.type === t);
+    const list = outlets.filter((o) => {
+      if (o.type !== t) return false;
+      if (bdmFilter && o.assigned_bdm_code !== bdmFilter) return false;
+      return true;
+    });
     return {
       type: t,
       outlet_count: list.length,
@@ -405,35 +511,51 @@ export function buildManagementSummary(db: Database.Database): ManagementSummary
     };
   });
 
-  const watchlist = [...outlets]
+  const watchlist = [...filteredOutlets]
     .filter((o) => o.priority_tier === 'High')
     .sort((a, b) => b.priority_score - a.priority_score || b.total_value_6m - a.total_value_6m)
     .slice(0, 15);
 
+  const stoppedList = filteredOutlets.filter((o) => o.billing_bucket === 'Stopped Billing');
+  const droppedJulList = filteredOutlets.filter((o) => o.billing_bucket === 'Dropped in Jul');
+
   return {
+    filters_applied: isFiltered
+      ? {
+          ...(bdmFilter ? { bdm: bdmFilter } : {}),
+          ...(typeFilter ? { type: typeFilter } : {}),
+        }
+      : undefined,
     totals: {
-      total_outlets: outlets.length,
+      total_outlets: filteredOutlets.length,
       total_bdms: bdms.length,
       total_units_6m: totalUnits,
       total_value_6m: totalValue,
-      avg_monthly_value: monthlyRows.length > 0 ? Math.round(totalValue / monthlyRows.length) : 0,
+      avg_monthly_value: monthlyTrend.length > 0 ? Math.round(totalValue / monthlyTrend.length) : 0,
       active_outlets_feb: activeFeb,
       active_outlets_jul: activeJul,
-      stopped_billing_count: outlets.filter((o) => o.billing_bucket === 'Stopped Billing').length,
-      declining_3m_count: outlets.filter((o) => o.may_value > o.june_value && o.june_value > o.july_value && o.may_value > 0).length,
-      never_billed_count: outlets.filter((o) => o.total_value_6m === 0).length,
-      high_priority_count: outlets.filter((o) => o.priority_tier === 'High').length,
-      historical_visits_total: totalHistVisits,
-      new_visits_total: newVisitsTotals.total,
-      new_visits_completed: newVisitsTotals.completed ?? 0,
-      new_visits_gps_captured: newVisitsTotals.gps_captured ?? 0,
-      open_action_items: openActionTotal,
-      possible_duplicates: outlets.filter((o) => o.is_possible_duplicate).length,
-      shared_gps_outlets: outlets.filter((o) => o.has_shared_gps).length,
-      assignments_needing_review: outlets.filter((o) => o.assignment_needs_review).length,
-      never_visited_outlets: outlets.filter((o) => o.hist_visit_count === 0 && o.new_visit_count === 0).length,
+      retention_vs_feb_pct: retentionVsFebPct,
+      ever_billed_count: filteredOutlets.filter((o) => o.total_value_6m > 0).length,
+      all_6_months_count: filteredOutlets.filter((o) => o.billing_bucket === 'All 6 Months').length,
+      active_recent_count: filteredOutlets.filter((o) => o.billing_bucket === 'Active Recent').length,
+      dropped_in_jul_count: droppedJulList.length,
+      stopped_billing_count: stoppedList.length,
+      stopped_billing_value_6m: stoppedList.reduce((s, o) => s + o.total_value_6m, 0),
+      dropped_in_jul_value_jun: droppedJulList.reduce((s, o) => s + o.june_value, 0),
+      declining_3m_count: filteredOutlets.filter((o) => o.may_value > o.june_value && o.june_value > o.july_value && o.may_value > 0).length,
+      never_billed_count: filteredOutlets.filter((o) => o.billing_bucket === 'No Billing Recorded').length,
+      high_priority_count: filteredOutlets.filter((o) => o.priority_tier === 'High').length,
+      historical_visits_total: totalHistVisitsFiltered,
+      new_visits_total: newVisitsTotal,
+      new_visits_completed: newVisitsCompleted,
+      new_visits_gps_captured: newVisitsGpsCaptured,
+      open_action_items: openActionTotalFiltered,
+      possible_duplicates: filteredOutlets.filter((o) => o.is_possible_duplicate).length,
+      shared_gps_outlets: filteredOutlets.filter((o) => o.has_shared_gps).length,
+      assignments_needing_review: filteredOutlets.filter((o) => o.assignment_needs_review).length,
+      never_visited_outlets: filteredOutlets.filter((o) => o.hist_visit_count === 0 && o.new_visit_count === 0).length,
     },
-    monthly_trend: monthlyRows,
+    monthly_trend: monthlyTrend,
     bdm_performance: bdmPerformance,
     type_breakdown: typeBreakdown,
     priority_watchlist: watchlist,

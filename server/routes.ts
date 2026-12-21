@@ -1075,9 +1075,11 @@ router.patch('/action-items/:id', (req, res) => {
 });
 
 // Management summary & billing analytics
-router.get('/management/summary', (_req, res) => {
+router.get('/management/summary', (req, res) => {
   const db = getDb();
-  res.json(buildManagementSummary(db));
+  const bdm = typeof req.query.bdm === 'string' ? req.query.bdm.trim() : undefined;
+  const type = typeof req.query.type === 'string' ? req.query.type.trim() : undefined;
+  res.json(buildManagementSummary(db, { bdm, type }));
 });
 
 // Data Quality & Review Queue

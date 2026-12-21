@@ -200,6 +200,10 @@ export interface FieldVisit {
 }
 
 export interface ManagementSummary {
+  filters_applied?: {
+    bdm?: string;
+    type?: string;
+  };
   totals: {
     total_outlets: number;
     total_bdms: number;
@@ -208,7 +212,14 @@ export interface ManagementSummary {
     avg_monthly_value: number;
     active_outlets_feb: number;
     active_outlets_jul: number;
+    retention_vs_feb_pct: number | null;
+    ever_billed_count: number;
+    all_6_months_count: number;
+    active_recent_count: number;
+    dropped_in_jul_count: number;
     stopped_billing_count: number;
+    stopped_billing_value_6m: number;
+    dropped_in_jul_value_jun: number;
     declining_3m_count: number;
     never_billed_count: number;
     high_priority_count: number;
@@ -227,19 +238,32 @@ export interface ManagementSummary {
     active_outlets: number;
     units: number;
     value: number;
+    avg_value_per_outlet: number;
+    mom_value_pct: number | null;
+    mom_outlet_pct: number | null;
   }[];
   bdm_performance: {
     bdm_code: string;
     name: string;
     territory: string;
     assigned_outlets: number;
+    active_feb: number;
     active_jul: number;
+    ever_billed: number;
+    all_6_months: number;
+    active_recent: number;
+    dropped_in_jul: number;
     stopped_billing: number;
+    stopped_billing_value_6m: number;
+    never_billed: number;
+    retention_vs_feb_pct: number | null;
     high_priority: number;
     total_value_6m: number;
     hist_visits: number;
     hist_cross_territory: number;
     hist_anomalies: number;
+    new_visits_total: number;
+    new_visits_in_progress: number;
     new_visits_completed: number;
     new_visits_gps_captured: number;
     open_action_items: number;
