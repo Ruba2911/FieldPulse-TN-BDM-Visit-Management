@@ -9,6 +9,14 @@ The platform enables BDMs to manage outlet visits, monitor billing performance, 
 
 Unlike conventional visit-tracking systems, FieldPulse TN prioritises the **BDM's field experience**, ensuring that visit reporting becomes a useful business activity rather than an administrative burden.
 
+### Live Deployment
+
+| Service | URL | Description |
+|---|---|---|
+| **Frontend (Vercel)** | https://field-pulse-tn-bdm-visit-management-roan.vercel.app | React + Vite web application (BDM workspace, visit workflow, management dashboard, data-quality review). |
+| **Backend API (Render)** | https://fieldpulse-tn-bdm-visit-management.onrender.com | Express + TypeScript + SQLite REST API powering outlet analytics, visit logging, and checklist management. |
+| **API Health Check** | https://fieldpulse-tn-bdm-visit-management.onrender.com/api/health | Confirms backend availability and seeded outlet count (`820`). |
+
 ---
 
 ## 1. Business Context
@@ -654,10 +662,18 @@ Specific AI-related issues, corrections and verification activities are document
 
 ---
 
-## 14. Repository
+## 14. Live Deployment & Repository
 
-**GitHub:**  
-https://github.com/Ruba2911/FieldPulse-TN-BDM-Visit-Management
+- **GitHub Repository:** https://github.com/Ruba2911/FieldPulse-TN-BDM-Visit-Management
+- **Frontend — Vercel:** https://field-pulse-tn-bdm-visit-management-roan.vercel.app  
+  Hosts the production React 19 + Vite single-page application. Deep links and refreshes are handled via `vercel.json` SPA rewrites (with an `/api/:path*` proxy rewrite to the Render backend).
+- **Backend API — Render:** https://fieldpulse-tn-bdm-visit-management.onrender.com  
+  Runs the Express 4 + TypeScript server with auto-seeded SQLite storage and explicit CORS allowlisting (`CORS_ALLOWED_ORIGINS`). Verify status anytime via `/api/health`.
+
+### Deployment Configuration Notes
+- **Vercel Environment Variable:** `VITE_API_URL=https://fieldpulse-tn-bdm-visit-management.onrender.com` *(optional when using the `vercel.json` `/api/:path*` proxy rewrite).*
+- **Render Environment Variables:** `NODE_ENV=production` and `CORS_ALLOWED_ORIGINS=https://field-pulse-tn-bdm-visit-management-roan.vercel.app`. Optional `DB_PATH` can point to a mounted persistent disk.
+- **Free-Tier Behaviour:** Render's free tier spins down after inactivity (the first request may take ~30–60 seconds to wake up), and uses an ephemeral filesystem — newly recorded visits reset on redeploy unless a persistent disk or external database is configured.
 
 ---
 

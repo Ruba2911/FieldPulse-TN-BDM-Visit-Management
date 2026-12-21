@@ -26,7 +26,14 @@ async function startServer() {
   // Build explicit CORS origin allowlist (never wildcard '*')
   const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS ?? '')
     .split(',')
-    .map((s) => s.trim().replace(/\/+$/, ''))
+    .map((s) => s.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''))
+    .map((s) => {
+      try {
+        return new URL(s).origin;
+      } catch {
+        return s;
+      }
+    })
     .filter(Boolean);
   const appUrlOrigin = (() => {
     const raw = (process.env.APP_URL ?? '').trim();
