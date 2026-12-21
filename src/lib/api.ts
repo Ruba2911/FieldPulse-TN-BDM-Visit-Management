@@ -6,12 +6,18 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+
+function isCoHostedPreview(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app');
+}
 
 export function resolveApiUrl(url: string): string {
   if (/^https?:\/\//i.test(url)) return url;
-  if (!API_BASE_URL) return url;
-  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+  if (!RAW_API_BASE_URL || isCoHostedPreview()) return url;
+  return `${RAW_API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
 export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {

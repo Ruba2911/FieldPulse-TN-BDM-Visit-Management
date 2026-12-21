@@ -19,6 +19,40 @@ Unlike conventional visit-tracking systems, FieldPulse TN prioritises the **BDM'
 
 ---
 
+### Screenshots
+
+#### BDM Dashboard
+Personalised field workspace showing daily activity progress against the configurable target, 5 clickable KPI cards, prioritised outlet queue with discussion prompts, and Today's Visit Timeline.
+
+![BDM Dashboard](./docs/screenshots/01-bdm-dashboard.png)
+
+#### Start Visit Workflow
+Five-stage visit tracker with outlet selection, sales brief, billing history chart, visit purpose picker, and supporting GPS check-in controls.
+
+![Start Visit Workflow](./docs/screenshots/02-visit-workflow.png)
+
+#### Management Overview (BI Dashboard)
+Live filterable analytics across Tamil Nadu: primary & secondary KPIs, rule-based business insights, monthly billing value vs. active outlet trend, clickable mutually exclusive outlet status breakdown, sortable territory rankings, and outlet type share.
+
+![Management Overview](./docs/screenshots/03-management-overview.png)
+
+#### Outlets Directory
+Searchable, filterable directory preserving all 820 retail outlet codes with billing status tags, BDM assignment source, priority tier, and quick visit initiation.
+
+![Outlets Directory](./docs/screenshots/04-outlets-directory.png)
+
+#### Outlet Profile & Billing History
+Account health strip, 6-month billing trend chart, BDM visit history breakdown, and separate source-tagged visit timeline.
+
+![Outlet Profile](./docs/screenshots/05-outlet-detail.png)
+
+#### Data Quality Review
+Non-destructive review queue highlighting 46 possible duplicates (including 40 outlets sharing exact GPS pairs), 47 inferred/multi-BDM assignments, 274 status-vs-billing mismatches, and historical visit anomalies.
+
+![Data Quality Review](./docs/screenshots/06-data-quality.png)
+
+---
+
 ## 1. Business Context
 
 The application is designed around the following business environment:
