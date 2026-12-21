@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'path';
 import { z } from 'zod';
 import { getDb, getDbPath } from './db.ts';
 import { buildManagementSummary, computeAllOutlets, haversineMeters } from './analytics.ts';
@@ -106,7 +107,7 @@ function hydrateActionItem(a: Record<string, unknown>): ActionItem {
 router.get('/health', (_req, res) => {
   const db = getDb();
   const outletCount = (db.prepare('SELECT COUNT(*) as cnt FROM outlets').get() as { cnt: number }).cnt;
-  res.json({ status: 'ok', database: getDbPath(), outlets: outletCount });
+  res.json({ status: 'ok', database: path.basename(getDbPath()), outlets: outletCount });
 });
 
 // BDMs list (with configurable daily visit target)

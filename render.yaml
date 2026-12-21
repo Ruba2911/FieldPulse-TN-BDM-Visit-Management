@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fieldpulse-tn-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Optional: attach a Render Persistent Disk (requires a paid plan)
+      # and set DB_PATH=/var/data/bdm_field_visits.sqlite
+      - key: DB_PATH
+        sync: false
