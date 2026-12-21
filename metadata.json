@@ -1,0 +1,6 @@
+{
+  "name": "FieldPulse TN — BDM Visit Management",
+  "description": "BDM Field Visit Management System for Apple iPhone retail distribution across Tamil Nadu, featuring SQLite-backed outlet prioritisation, GPS-evidenced check-ins, configurable outlet-type checklists, and management analytics.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}
